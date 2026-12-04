@@ -1011,8 +1011,8 @@
   // Teacher: open and close the checks, and read the growth report (the evidence for a Student Learning Goal)
   pages.growth = function () {
     main.className = 'container wide';
-    var r = d.report, cid = r.cls.id, goal = { prof: 70, gain: 20 };
-    try { var saved = JSON.parse(localStorage.getItem('rc-slg') || 'null'); if (saved) goal = saved; } catch (e) { /* no storage */ }
+    var r = d.report, cid = r.cls.id, goal = { prof: 80, gain: 30 };   // the SLG goal used in all of the teacher's apps
+    try { var saved = JSON.parse(localStorage.getItem('rc-slg-goal') || 'null'); if (saved) goal = saved; } catch (e) { /* no storage */ }
     var paired = function () { return r.students.filter(function (s) { return s.pre != null && s.post != null; }); };
     var avg = function (list, k) { return list.length ? list.reduce(function (t, s) { return t + pctOf(s[k], r.total); }, 0) / list.length : 0; };
     var numbers = function () {
@@ -1128,7 +1128,7 @@
       }); });
       var regoal = function () {
         goal = { gain: Math.max(0, Math.min(100, +$('g-gain').value || 0)), prof: Math.max(0, Math.min(100, +$('g-prof').value || 0)) };
-        try { localStorage.setItem('rc-slg', JSON.stringify(goal)); } catch (e) { /* no storage */ }
+        try { localStorage.setItem('rc-slg-goal', JSON.stringify(goal)); } catch (e) { /* no storage */ }
         draw();
       };
       $('g-gain').addEventListener('change', regoal);
