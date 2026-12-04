@@ -136,6 +136,57 @@ def lines_of(text: str, size: int = 20000) -> list[str]:
     return [text[i:i + size] for i in range(0, len(text), size)]
 
 
+def diagnostic_data() -> dict:
+    """The pre/post unit check for each grade (course/diagnostic.yaml), checked against the standards and the lessons."""
+    import yaml
+    src = yaml.safe_load((ROOT / "course" / "diagnostic.yaml").read_text(encoding="utf-8"))
+    table, grade_of, out, seen, errs = L.standards_table(), {c[0]: c[8] for c in rules.COURSE}, {}, set(), []
+    for key, d in src.items():
+        grade = int(key.replace("grade", ""))
+        if grade not in rules.GRADES:
+            errs.append(f"{key}: no such grade")
+        qs = []
+        for q in d["questions"]:
+            where = f"{key} {q.get('id')}"
+            if not q.get("id") or q["id"] in seen:
+                errs.append(f"{where}: ids must be there and unique")
+            seen.add(q.get("id"))
+            ch = q.get("choices") or []
+            if len(ch) != 4 or len(set(map(str, ch))) != 4:
+                errs.append(f"{where}: needs 4 different choices")
+            if not isinstance(q.get("answer"), int) or isinstance(q.get("answer"), bool) or not 0 <= q["answer"] < len(ch):
+                errs.append(f"{where}: 'answer' must be a 0-based index into choices")
+            if q.get("standard") not in table:
+                errs.append(f"{where}: unknown standard {q.get('standard')!r}")
+            for lid in q.get("lessons") or ["?"]:
+                if grade_of.get(lid) != grade:
+                    errs.append(f"{where}: lesson {lid!r} is not in grade {grade}")
+            for f in ("question", "topic", "why"):
+                if not q.get(f):
+                    errs.append(f"{where}: add '{f}'")
+            qs.append({"id": q["id"], "standard": q["standard"], "lessons": q["lessons"], "topic": q["topic"], "question": str(q["question"]).strip(),
+                       "code": str(q.get("code") or "").rstrip("\n"), "choices": [str(c) for c in ch], "answer": q["answer"], "why": str(q["why"]).strip()})
+        if not 8 <= len(qs) <= 25:
+            errs.append(f"{key}: use 8-25 questions")
+        out[str(grade)] = {"title": d["title"], "questions": qs}
+    if errs:
+        raise SystemExit("Diagnostic problems:\n" + "\n".join("  " + e for e in errs))
+    # a printable copy with the answer key and the standard each question measures (for an SLG write-up)
+    doc = ["# Pre-unit and post-unit check", "",
+           "The same questions are given before and after the unit. Students may answer \"I don't know yet\". "
+           "Made from `course/diagnostic.yaml`.", ""]
+    for g in sorted(out):
+        doc += [f"## {rules.GRADES[int(g)]}: {out[g]['title']}", ""]
+        for i, q in enumerate(out[g]["questions"], 1):
+            doc += [f"**{i}. {q['question']}**", ""]
+            if q["code"]:
+                doc += ["```cpp", q["code"], "```", ""]
+            doc += [f"- {'**' if k == q['answer'] else ''}{'ABCD'[k]}. {c}{'** (correct)' if k == q['answer'] else ''}" for k, c in enumerate(q["choices"])]
+            doc += ["", f"Standard: {q['standard']} ({table[q['standard']]['text']})  ", f"Topic: {q['topic']}. Why: {q['why']}", ""]
+    (ROOT / "docs" / "DIAGNOSTIC.md").write_text("\n".join(doc), encoding="utf-8")
+    return out
+
+
 def build_data() -> dict:
     problems = [(l["_file"], e) for l in L.all_lessons() for e in L.validate(l)]
     if problems:
@@ -150,6 +201,10 @@ def build_data() -> dict:
     return {
         "shots": SHOTS, "lessons": lessons, "order": [c["id"] for c in course if c["id"] in lessons],
         "course": course, "course_by_id": {c["id"]: c for c in course}, "requires": rules.REQUIRES,
+        "diagnostic": diagnostic_data(),
+        "dlcs": [{"code": k, "text": v["text"], "strand": v["strand"], "topic": v["topic"]} for k, v in L.standards_table().items()],
+        "dlcs_text": {k: v["text"] for k, v in L.standards_table().items()},
+        "dlcs_strands": __import__("yaml").safe_load((ROOT / "course" / "standards.yaml").read_text(encoding="utf-8"))["strands"],
         "xp": rules.XP, "labels": rules.LABELS, "quiz_pass": rules.QUIZ_PASS,
         "levels": [list(x) for x in rules.LEVELS], "badges": [list(b) for b in rules.BADGES],
         "avatar_options": {part: [[o[0], o[1], list(o[2]) if o[2] else None] for o in opts]

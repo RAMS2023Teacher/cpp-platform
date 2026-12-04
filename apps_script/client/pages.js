@@ -192,6 +192,9 @@
       '<div class="grow"><small>' + (nu.verb === 'Keep going' ? 'Keep going' : 'Next mission') + '</small><h1>' + E(nu.lesson.title) + '</h1>' +
       '<p>' + (nu.verb === 'Keep going' ? 'Next up: ' + E(nu.stage) : E(nu.lesson.tagline)) + '</p></div><span class="btn go big">GO ▶</span></a>');
     else h.push('<div class="card" style="padding:18px;margin:18px 0"><h2>🎉 You\'ve finished every lesson so far!</h2><p>Check the skill tree for what\'s coming next.</p></div>');
+    if (d.check && d.check.open) h.push('<a class="banner gold check-banner" href="/check"><div class="banner-icon">📝</div><div class="grow"><small>From your teacher</small><h1>' + E(d.check.open_name) + '</h1>' +
+      '<p>' + (d.check.open === 'pre' ? 'Show what you know before the unit starts. It is not graded, and "I don\'t know yet" is a fine answer.' : 'Show how much you have learned. It is not graded.') + '</p></div><span class="btn go big">START ▶</span></a>');
+    else if (d.check && d.check.taken) h.push('<p class="check-link"><a href="/check">📈 My pre and post check results →</a></p>');
     h.push('<a class="card team-chip" href="/arena">' + (d.team ? crest(d.team, 56) + '<span class="grow"><small class="muted">My arena team</small><b>' + E(d.team.name) + '</b>' +
       (d.team.motto ? '<small class="muted">“' + E(d.team.motto) + '”</small>' : '') + '</span>' : '<span class="team-chip-icon">🚩</span><span class="grow"><b>Make your arena team</b><small class="muted">Pick a name, a mascot and a logo for Circuit City Arena.</small></span>') +
       '<span class="btn small ghost">Arena ▶</span></a>');
@@ -565,6 +568,7 @@
       '<label class="small">Course <select id="cls-grade">' + d.grades.map(function (g) { return '<option value="' + g.grade + '"' + (g.grade === d.grade ? ' selected' : '') + '>' + E(g.name) + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="row"><a class="btn" href="/teacher/classes/' + E(c.id) + '/screen">📺 Class display</a>' +
       '<a class="btn" href="/teacher/classes/' + E(c.id) + '/arena">🏟️ Arena leaderboard</a>' +
+      '<a class="btn ghost" href="/teacher/classes/' + E(c.id) + '/growth">📈 Pre / post check</a>' +
       '<button type="button" class="btn ghost" id="student-view" title="Use the site as a student in this class">👀 Student view</button>' +
       '<a class="btn ghost" href="/teacher/classes/' + E(c.id) + '/google-classroom">Google Classroom grades</a></div>' +
       '<div class="join-code">Join code <b>' + E(c.code) + '</b><small>' + E(d.url) + '</small></div></div>');
@@ -920,6 +924,229 @@
   };
 
   // ---------------------------------------------------------------- class display (projector)
+  // ------------------------------------------------------------ the pre-unit and post-unit check (SLG diagnostic)
+  var pctOf = function (n, d2) { return d2 ? Math.round(100 * n / d2) : 0; };
+  var growthBar = function (pre, post) {       // two thin bars: before (grey) and after (color)
+    return '<span class="gb"><i class="gb-pre" style="width:' + (pre == null ? 0 : pre) + '%"></i><i class="gb-post" style="width:' + (post == null ? 0 : post) + '%"></i></span>';
+  };
+
+  // Student: take the open check, or see their results
+  pages.check = function () {
+    var c = d.check, picked = {};
+    var results = function (r, taken) {
+      var h = ['<section class="card check-results"><h2>📈 My results</h2><div class="stat-tiles">' +
+        '<div class="card stat"><span>📝</span><span class="big">' + (r.pre ? r.pre.score + '/' + r.total : '–') + '</span><small>Before the unit</small></div>' +
+        '<div class="card stat"><span>🚀</span><span class="big">' + (r.post ? r.post.score + '/' + r.total : '–') + '</span><small>After the unit</small></div>' +
+        '<div class="card stat"><span>⭐</span><span class="big">' + (r.pre && r.post ? (r.post.score - r.pre.score >= 0 ? '+' : '') + (r.post.score - r.pre.score) : '–') + '</span><small>Growth</small></div></div>'];
+      if (!r.post) h.push('<p class="muted">You will take the same questions again at the end of the unit, and see how much you grew. The answers stay hidden until then.</p>');
+      h.push('<h3>By topic</h3><table class="check-topics"><thead><tr><th>Topic</th><th>Before</th><th>After</th><th></th></tr></thead><tbody>' + r.topics.map(function (t) {
+        var note = !r.post ? '' : t.post === t.n ? '✅ Got it' : t.post > t.pre ? '⬆ Growing' : '🎯 Keep practicing';
+        return '<tr><td>' + E(t.topic) + '</td><td>' + (r.pre ? t.pre + '/' + t.n : '–') + '</td><td>' + (r.post ? t.post + '/' + t.n : '–') + '</td><td>' + note + '</td></tr>';
+      }).join('') + '</tbody></table>');
+      if (r.review) {
+        var weak = r.topics.filter(function (t) { return t.post < t.n; }).map(function (t) { return t.topic; });
+        h.push(weak.length ? '<p><b>Areas to keep working on:</b> ' + weak.map(E).join(', ') + '.</p>' : '<p><b>You got every topic right. Nice work!</b></p>');
+        h.push('<details><summary>See every question and answer</summary>' + r.review.map(function (q, i) {
+          return '<div class="check-review ' + (q.right ? 'right' : 'wrong') + '"><p><b>' + (i + 1) + '. ' + E(q.question) + '</b></p>' + (q.code ? '<pre class="check-code">' + E(q.code) + '</pre>' : '') +
+            '<p>' + (q.right ? '✅' : '❌') + ' Your answer: ' + E(q.yours) + (q.right ? '' : '<br>✔ Correct answer: <b>' + E(q.correct) + '</b>') + '</p><p class="muted small">' + E(q.why) + '</p></div>';
+        }).join('') + '</details>');
+      }
+      return h.join('') + '</section>';
+    };
+    var draw = function () {
+      if (c.none) { main.innerHTML = '<div class="card center"><h1>Unit check</h1><p>There is no check for your course yet.</p><a class="btn" href="/">Go home</a></div>'; return; }
+      var h = ['<h1>' + E(c.title) + '</h1>'];
+      if (c.questions) {
+        var qs = c.questions;
+        h.push('<div class="panel-soft box-what"><h3>📝 ' + E(c.open_name) + '</h3><p>' + (c.open === 'pre'
+          ? 'This shows what you know <b>before</b> the unit. You are not expected to know these yet! It is <b>not graded</b>. If you are not sure, pick <b>I don\'t know yet</b> instead of guessing.'
+          : 'These are the same questions you saw at the start. It is <b>not graded</b>: it shows how much you have grown. Do your best, and pick <b>I don\'t know yet</b> if you really are not sure.') +
+          '</p><p class="muted small">' + qs.length + ' questions. You get one try, so read each one carefully. You earn XP for turning it in, not for your score.</p></div>');
+        qs.forEach(function (q, i) {
+          // choices are shown in a mixed-up order; the number sent back is the choice's own position
+          var order = q.choices.map(function (_, k) { return k; }).sort(function () { return Math.random() - 0.5; });
+          h.push('<section class="card check-q" data-q="' + E(q.id) + '"><p class="check-num">Question ' + (i + 1) + ' of ' + qs.length + '</p><h3>' + E(q.question) + '</h3>' +
+            (q.code ? '<pre class="check-code">' + E(q.code) + '</pre>' : '') + '<div class="check-choices">' +
+            order.map(function (k) { return '<button type="button" class="check-choice" data-a="' + k + '">' + E(q.choices[k]) + '</button>'; }).join('') +
+            '<button type="button" class="check-choice unsure" data-a="-1">🤷 I don\'t know yet</button></div></section>');
+        });
+        h.push('<div class="step-nav check-nav"><span class="missing" id="check-msg" role="status"></span><button type="button" class="btn go big" id="check-go">Turn it in ▶</button></div>');
+      } else {
+        if (c.open && c.taken[c.open]) h.push('<p class="flash success">You have turned in the ' + E(c.open_name.toLowerCase()) + '. Thanks!</p>');
+        else if (!c.taken.pre && !c.taken.post) h.push('<div class="card center"><p>Your teacher has not opened a check yet.</p><a class="btn" href="/">Go home</a></div>');
+        if (c.taken.pre || c.taken.post) h.push(results(c.results, c.taken));
+      }
+      main.innerHTML = h.join('');
+      document.querySelectorAll('.check-choice').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var box = b.closest('.check-q');
+          box.querySelectorAll('.check-choice').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+          b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+          box.classList.remove('needs');
+          picked[box.dataset.q] = +b.dataset.a;
+          if (window.SFX) window.SFX.play('tick');
+        });
+      });
+      var go = document.getElementById('check-go');
+      if (go) go.addEventListener('click', function () {
+        var left = c.questions.filter(function (q) { return picked[q.id] === undefined; });
+        if (left.length) {
+          document.querySelectorAll('.check-q').forEach(function (box) { box.classList.toggle('needs', picked[box.dataset.q] === undefined); });
+          document.getElementById('check-msg').textContent = left.length + ' question' + (left.length === 1 ? '' : 's') + ' left to answer.';
+          var first = document.querySelector('.check-q.needs');
+          if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (!confirm('Turn it in? You only get one try.')) return;
+        go.disabled = true;
+        ML.run('diagSubmit', c.open, picked).then(function (r) {
+          c.questions = null; c.results = r.results; c.taken = r.taken; draw(); window.scrollTo(0, 0);
+          if (window.showRewards && r.rewards) window.showRewards(r.rewards);
+        }).catch(function (e) { go.disabled = false; document.getElementById('check-msg').textContent = (e && e.message) || 'Something went wrong.'; });
+      });
+    };
+    draw();
+  };
+
+  // Teacher: open and close the checks, and read the growth report (the evidence for a Student Learning Goal)
+  pages.growth = function () {
+    main.className = 'container wide';
+    var r = d.report, cid = r.cls.id, goal = { prof: 70, gain: 20 };
+    try { var saved = JSON.parse(localStorage.getItem('rc-slg') || 'null'); if (saved) goal = saved; } catch (e) { /* no storage */ }
+    var paired = function () { return r.students.filter(function (s) { return s.pre != null && s.post != null; }); };
+    var avg = function (list, k) { return list.length ? list.reduce(function (t, s) { return t + pctOf(s[k], r.total); }, 0) / list.length : 0; };
+    var numbers = function () {
+      var p = paired(), n = p.length;
+      var at = function (k) { return p.filter(function (s) { return pctOf(s[k], r.total) >= goal.prof; }).length; };
+      return { n: n, pre: Math.round(avg(p, 'pre')), post: Math.round(avg(p, 'post')), gain: Math.round(avg(p, 'post') - avg(p, 'pre')),
+               improved: p.filter(function (s) { return s.post > s.pre; }).length, same: p.filter(function (s) { return s.post === s.pre; }).length,
+               prof_pre: at('pre'), prof_post: at('post'),
+               met: p.filter(function (s) { return pctOf(s.post, r.total) - pctOf(s.pre, r.total) >= goal.gain || pctOf(s.post, r.total) >= goal.prof; }).length };
+    };
+    var summaryText = function () {
+      var x = numbers(), lines = [];
+      lines.push('RoboCode Academy pre/post unit check: ' + r.cls.name + ' (' + r.grade_name + '), ' + r.generated);
+      lines.push(r.total + ' multiple-choice questions aligned to MA DLCS standards; the same questions before and after the unit.');
+      lines.push('Students with both checks: ' + x.n + ' of ' + r.counts.students + ' (pre: ' + r.counts.pre + ', post: ' + r.counts.post + ').');
+      if (x.n) {
+        lines.push('Average score: ' + x.pre + '% before, ' + x.post + '% after (' + (x.gain >= 0 ? '+' : '') + x.gain + ' points).');
+        lines.push('Improved: ' + x.improved + ' of ' + x.n + ' (' + pctOf(x.improved, x.n) + '%). No change: ' + x.same + '.');
+        lines.push('At or above ' + goal.prof + '%: ' + x.prof_pre + ' before, ' + x.prof_post + ' after.');
+        lines.push('Met the goal (grew ' + goal.gain + '+ points, or reached ' + goal.prof + '%): ' + x.met + ' of ' + x.n + ' (' + pctOf(x.met, x.n) + '%).');
+      }
+      lines.push('', 'By standard (percent correct, before -> after):');
+      r.standards.forEach(function (s) { lines.push('- ' + s.code + ': ' + (s.pre_pct == null ? 'n/a' : s.pre_pct + '%') + ' -> ' + (s.post_pct == null ? 'n/a' : s.post_pct + '%') + '  ' + s.text); });
+      var weak = r.standards.filter(function (s) { return s.post_pct != null && s.post_pct < 60; });
+      if (weak.length) { lines.push('', 'Standards still below 60% after the unit:'); weak.forEach(function (s) { lines.push('- ' + s.code + ' (' + s.post_pct + '%): revisit ' + s.lessons.join('; ')); }); }
+      return lines.join('\n');
+    };
+    var copy = function (text, btn) {
+      var done = function () { var t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = t; }, 1500); };
+      var fallback = function () { var ta = document.body.appendChild(document.createElement('textarea')); ta.value = text; ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* no copy */ } ta.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    };
+    var download = function (name, text, type) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: type }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    };
+    var draw = function () {
+      var h = ['<div class="page-head"><div><a class="muted small" href="/teacher/classes/' + E(cid) + '">← ' + E(r.cls.name) + '</a><h1>Pre and post unit check</h1>' +
+        '<p class="muted">' + E(r.grade_name) + (r.title ? ' · ' + E(r.title) + ' · ' + r.total + ' questions' : '') + '</p></div></div>'];
+      if (r.none) { main.innerHTML = h.join('') + '<p class="card" style="padding:18px">There is no check for this course yet.</p>'; return; }
+      h.push('<section class="card growth-open"><h2>Open a check for this class</h2><p class="muted small">Students see a banner on their home page while a check is open. Each student gets one try at each. ' +
+        'Open the <b>pre-unit check</b> before the first lesson and the <b>post-unit check</b> after the last one. Scores are never shown as grades.</p>' +
+        '<p class="row">' + [['pre', 'Pre-unit check'], ['post', 'Post-unit check']].map(function (w) {
+          return '<button type="button" class="btn' + (r.open === w[0] ? ' go' : ' ghost') + '" data-open="' + (r.open === w[0] ? '' : w[0]) + '">' + (r.open === w[0] ? '● ' + w[1] + ' is open · Close it' : 'Open the ' + w[1].toLowerCase()) + '</button>';
+        }).join(' ') + ' <a class="btn small ghost" href="/teacher/classes/' + E(cid) + '">Back to the class</a></p>' +
+        '<p class="small">Turned in: <b>' + r.counts.pre + '</b> of ' + r.counts.students + ' pre · <b>' + r.counts.post + '</b> of ' + r.counts.students + ' post</p></section>');
+      var x = numbers();
+      h.push('<section class="card growth-slg"><h2>🎯 Growth for your Student Learning Goal</h2>' +
+        '<p class="row small">Count a student as meeting the goal if they grow by <input type="number" id="g-gain" min="0" max="100" value="' + goal.gain + '"> points or reach <input type="number" id="g-prof" min="0" max="100" value="' + goal.prof + '">% correct.</p>');
+      if (!x.n) h.push('<p class="muted">Growth shows here once students have turned in both checks.' + (r.counts.pre ? ' So far ' + r.counts.pre + ' have done the pre-unit check.' : '') + '</p>');
+      else h.push('<div class="stat-tiles"><div class="card stat"><span>📝</span><span class="big">' + x.pre + '%</span><small>Average before</small></div>' +
+        '<div class="card stat"><span>🚀</span><span class="big">' + x.post + '%</span><small>Average after</small></div>' +
+        '<div class="card stat"><span>⭐</span><span class="big">' + (x.gain >= 0 ? '+' : '') + x.gain + '</span><small>Points of growth</small></div>' +
+        '<div class="card stat"><span>🎯</span><span class="big">' + x.met + '/' + x.n + '</span><small>Met the goal (' + pctOf(x.met, x.n) + '%)</small></div></div>' +
+        '<p class="small">' + x.improved + ' of ' + x.n + ' students improved · at or above ' + goal.prof + '%: ' + x.prof_pre + ' before, ' + x.prof_post + ' after · based on the ' + x.n + ' students with both checks.</p>');
+      h.push('<p class="row"><button type="button" class="btn small" id="g-copy">📋 Copy summary</button> <button type="button" class="btn small ghost" id="g-csv">⬇ Download scores (.csv)</button></p></section>');
+      // by standard
+      h.push('<section class="card"><h2>📚 By standard</h2><p class="muted small">Percent of answers correct on the questions for each standard, before (grey) and after (color). ' +
+        'Low "after" numbers, or little change, point at what to reteach.</p><div class="table-scroll"><table class="growth-table"><thead><tr><th>Standard</th><th>Before</th><th>After</th><th></th><th>Taught in</th></tr></thead><tbody>' +
+        r.standards.map(function (s) {
+          var flag = s.post_pct == null ? '' : s.post_pct < 60 ? ' <span class="tag bad-tag">below 60%</span>' : s.pre_pct != null && s.post_pct - s.pre_pct < 10 && s.post_pct < 85 ? ' <span class="tag warn-tag">little growth</span>' : '';
+          return '<tr><td><b>' + E(s.code) + '</b>' + flag + '<br><small class="muted">' + E(s.text) + '</small></td><td>' + (s.pre_pct == null ? '–' : s.pre_pct + '%') + '</td><td>' + (s.post_pct == null ? '–' : s.post_pct + '%') +
+            '</td><td>' + growthBar(s.pre_pct, s.post_pct) + '</td><td class="small">' + s.lessons.map(E).join('<br>') + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>');
+      // areas for the teacher
+      var weakStd = r.standards.filter(function (s) { return s.post_pct != null && s.post_pct < 60; });
+      var flat = r.standards.filter(function (s) { return s.post_pct != null && s.pre_pct != null && s.post_pct >= 60 && s.post_pct - s.pre_pct < 10 && s.post_pct < 85; });
+      var hardQ = r.questions.filter(function (q) { return q.post_pct != null && q.post_pct < 50; });
+      var known = r.questions.filter(function (q) { return q.pre_pct != null && q.pre_pct >= 80; });
+      h.push('<section class="card"><h2>🧑‍🏫 Where to improve your teaching</h2>');
+      if (!r.counts.post) h.push('<p class="muted">This fills in after the post-unit check.' + (known.length ? '' : '') + '</p>');
+      else {
+        h.push(weakStd.length ? '<h3>Standards not learned well (below 60% after the unit)</h3><ul>' + weakStd.map(function (s) {
+          return '<li><b>' + E(s.code) + '</b> (' + s.post_pct + '% after' + (s.pre_pct == null ? '' : ', ' + s.pre_pct + '% before') + '). Revisit: ' + s.lessons.map(E).join('; ') + '</li>'; }).join('') + '</ul>'
+          : '<p>✅ Every tested standard is at 60% or higher after the unit.</p>');
+        if (flat.length) h.push('<h3>Little growth</h3><ul>' + flat.map(function (s) { return '<li><b>' + E(s.code) + '</b>: ' + s.pre_pct + '% → ' + s.post_pct + '%. Taught in: ' + s.lessons.map(E).join('; ') + '</li>'; }).join('') + '</ul>');
+        if (hardQ.length) h.push('<h3>Questions most students still miss</h3><ul>' + hardQ.map(function (q) {
+          return '<li><b>Q' + q.n + '</b> ' + E(q.question) + ' <small class="muted">(' + q.post_pct + '% correct' + (q.wrong_post ? '; most common wrong answer: “' + E(q.wrong_post.text) + '” ×' + q.wrong_post.count : '') +
+            (q.unsure_post ? '; ' + q.unsure_post + ' chose “I don\'t know yet”' : '') + ')</small><br><small>Lessons: ' + q.lessons.map(E).join('; ') + '</small></li>'; }).join('') + '</ul>');
+      }
+      if (known.length) h.push('<h3>Already known before the unit (80%+ on the pre-check)</h3><p class="small">You may be able to spend less time here: ' + known.map(function (q) { return 'Q' + q.n + ' (' + E(q.topic) + ')'; }).join(', ') + '.</p>');
+      h.push('</section>');
+      // coverage
+      var byStrand = {};
+      r.untaught.forEach(function (s) { (byStrand[s.strand] = byStrand[s.strand] || []).push(s); });
+      h.push('<section class="card"><h2>🧭 Standards coverage</h2>' +
+        (r.untested.length ? '<h3>Taught in this course, but the check has no question for them</h3><ul>' + r.untested.map(function (s) {
+          return '<li><b>' + E(s.code) + '</b> ' + E(s.text) + '<br><small class="muted">Taught in: ' + s.lessons.map(E).join('; ') + '</small></li>'; }).join('') + '</ul>' : '') +
+        '<h3>Grade 6-8 DLCS standards no lesson in this course covers (' + r.untaught.length + ')</h3><p class="muted small">Not every standard belongs in a robotics unit; this is the list to check against your other units.</p>' +
+        Object.keys(byStrand).map(function (k) {
+          return '<details><summary><b>' + E(r.strands[k] || k) + '</b> (' + byStrand[k].length + ')</summary><ul>' + byStrand[k].map(function (s) { return '<li><b>' + E(s.code) + '</b> ' + E(s.text) + '</li>'; }).join('') + '</ul></details>'; }).join('') + '</section>');
+      // every question
+      h.push('<section class="card"><h2>❓ Every question</h2><div class="table-scroll"><table class="growth-table"><thead><tr><th>#</th><th>Question</th><th>Standard</th><th>Before</th><th>After</th><th></th></tr></thead><tbody>' +
+        r.questions.map(function (q) {
+          return '<tr><td>' + q.n + '</td><td>' + E(q.question) + (q.code ? '<pre class="check-code">' + E(q.code) + '</pre>' : '') + '<small class="muted">✔ ' + E(q.correct) + ' · ' + E(q.why) + '</small></td><td class="small">' + E(q.standard) +
+            '<br>' + E(q.topic) + '</td><td>' + (q.pre_pct == null ? '–' : q.pre_pct + '%') + '</td><td>' + (q.post_pct == null ? '–' : q.post_pct + '%') + '</td><td>' + growthBar(q.pre_pct, q.post_pct) + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>');
+      // students
+      h.push('<section class="card"><h2>🧑‍🎓 Students</h2><div class="table-scroll"><table class="growth-table"><thead><tr><th>Student</th><th>Before</th><th>After</th><th>Growth</th><th></th><th></th></tr></thead><tbody>' +
+        r.students.map(function (s) {
+          var a = s.pre == null ? null : pctOf(s.pre, r.total), b2 = s.post == null ? null : pctOf(s.post, r.total);
+          return '<tr><td>' + E(s.name) + '</td><td>' + (s.pre == null ? '<span class="muted">not taken</span>' : s.pre + '/' + r.total + ' (' + a + '%)') + '</td><td>' + (s.post == null ? '<span class="muted">not taken</span>' : s.post + '/' + r.total + ' (' + b2 + '%)') +
+            '</td><td>' + (a == null || b2 == null ? '–' : '<b>' + (b2 - a >= 0 ? '+' : '') + (b2 - a) + '</b>') + '</td><td>' + growthBar(a, b2) + '</td><td class="small">' +
+            (s.pre != null ? '<button type="button" class="linklike" data-clear="pre" data-email="' + E(s.email) + '" data-name="' + E(s.name) + '">redo pre</button> ' : '') +
+            (s.post != null ? '<button type="button" class="linklike" data-clear="post" data-email="' + E(s.email) + '" data-name="' + E(s.name) + '">redo post</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div><p class="muted small">New work shows here within about a minute. "Redo" clears that student\'s answers for one check so they can take it again.</p></section>');
+      main.innerHTML = h.join('');
+      var $ = function (id) { return document.getElementById(id); };
+      document.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { act(b, 'diagOpen', [cid, b.dataset.open], function (x2) { r.open = x2.open; draw(); }); }); });
+      document.querySelectorAll('[data-clear]').forEach(function (b) { b.addEventListener('click', function () {
+        if (confirm('Clear ' + b.dataset.name + '\'s ' + b.dataset.clear + '-unit check so they can take it again?')) act(b, 'diagClear', [cid, b.dataset.email, b.dataset.clear], function (x2) { r = x2; draw(); });
+      }); });
+      var regoal = function () {
+        goal = { gain: Math.max(0, Math.min(100, +$('g-gain').value || 0)), prof: Math.max(0, Math.min(100, +$('g-prof').value || 0)) };
+        try { localStorage.setItem('rc-slg', JSON.stringify(goal)); } catch (e) { /* no storage */ }
+        draw();
+      };
+      $('g-gain').addEventListener('change', regoal);
+      $('g-prof').addEventListener('change', regoal);
+      $('g-copy').addEventListener('click', function () { copy(summaryText(), this); });
+      $('g-csv').addEventListener('click', function () {
+        var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+        var rows = [['Student', 'Pre score', 'Post score', 'Out of', 'Pre %', 'Post %', 'Growth (points)'].map(q).join(',')];
+        r.students.forEach(function (s) {
+          var a = s.pre == null ? '' : pctOf(s.pre, r.total), b2 = s.post == null ? '' : pctOf(s.post, r.total);
+          rows.push([s.name, s.pre, s.post, r.total, a, b2, a === '' || b2 === '' ? '' : b2 - a].map(q).join(','));
+        });
+        download('pre-post-' + r.cls.name.replace(/[^\w]+/g, '-') + '-' + r.generated + '.csv', rows.join('\n'), 'text/csv');
+      });
+    };
+    draw();
+  };
+
   // The Circuit City Leaderboard: a projector page for arena days
   pages.board = function () {
     var b = d.board, cid = b.cls.id, busy = false;

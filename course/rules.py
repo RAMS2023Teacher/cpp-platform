@@ -107,6 +107,7 @@ XP = {
     "extension": 25,      # each extension you add
     "ship": 50,           # turned in your project
     "rating": 10,         # rated the lesson (the feedback report)
+    "diagnostic": 20,     # turned in the pre-unit or the post-unit check (for taking it, not for the score)
     "complete": 50,       # whole lesson finished
     "badge": 25,          # every badge is also worth XP
 }

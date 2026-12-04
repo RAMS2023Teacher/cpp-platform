@@ -103,6 +103,9 @@ function syncRewards_(rec, cfg) {
     var L = DATA.lessons[lid];
     if (L && rec.lesson_fb[lid].rating) award_(rec, 'rate:' + lid, X.rating, T.rating + ' · ' + L.title, gained);
   });
+  Object.keys(rec.diag || {}).forEach(function (g) {            // turning in a pre/post unit check (62_diagnostic.js)
+    ['pre', 'post'].forEach(function (w) { if (rec.diag[g][w]) award_(rec, 'diag:' + w + ':' + g, X.diagnostic, DIAG_WHICH_[w] + ' turned in', gained); });
+  });
   ((cfg.bonuses || {})[rec.email] || []).forEach(function (b) { award_(rec, b.key, b.amount, b.reason, gained); });
   var newBadges = [], earned = badgeChecks_(rec, cfg);
   Object.keys(earned).sort().forEach(function (bid) {

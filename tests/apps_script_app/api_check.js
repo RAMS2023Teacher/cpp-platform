@@ -315,6 +315,44 @@ tm = team(S, 'teamLeave').arena;                                                
 assert.ok(!tm.my_team && tm.teams.length === 0 && tm.events.find((e) => e.id === 'autonomy-challenge').results.length === 0);
 assert.strictEqual(tm.events.find((e) => e.id === 'battle-bot-challenge').results.length, 2);          // their own scores count again
 
+// the pre-unit and post-unit check: the teacher opens each one, students take the same questions twice, the report shows growth
+const D8 = w.g.DATA.diagnostic['8'], allRight = {}, allUnsure = {}, half = {};
+D8.questions.forEach((q, i) => { allRight[q.id] = q.answer; allUnsure[q.id] = -1; half[q.id] = i % 2 ? q.answer : (q.answer + 1) % 4; });
+assert.ok(D8.questions.length >= 12 && w.g.DATA.diagnostic['7'].questions.length >= 12);
+let dg = w.call(S, 'diagGet');
+assert.ok(dg.open === '' && dg.questions === null && !dg.taken.pre);
+assert.throws(() => w.call(S, 'diagSubmit', ['pre', allUnsure]), /not opened/);
+assert.throws(() => w.call(S, 'diagOpen', [cls.id, 'pre']), /Only the teacher/);
+assert.strictEqual(w.call(T, 'diagOpen', [cls.id, 'pre']).open, 'pre');
+assert.strictEqual(pageData(S, '/').check.open, 'pre');
+dg = w.call(S, 'diagGet');
+assert.ok(dg.questions.length === D8.questions.length && dg.questions.every((q) => !('answer' in q) && !('why' in q) && !('standard' in q)), 'answers never reach the browser');
+assert.throws(() => w.call(S, 'diagSubmit', ['pre', { [D8.questions[0].id]: 0 }]), /Answer every question/);
+assert.throws(() => w.call(S, 'diagSubmit', ['post', allRight]), /not opened/);
+let ds = w.call(S, 'diagSubmit', ['pre', allUnsure]);
+assert.ok(ds.results.pre.score === 0 && ds.results.review === null && ds.rewards.items.some((x) => /Pre-unit check/.test(x.reason)), JSON.stringify(ds.rewards.items));
+assert.throws(() => w.call(S, 'diagSubmit', ['pre', allRight]), /already/);
+w.call(S2, 'diagSubmit', ['pre', half]);
+assert.ok(!pageData(S, '/').check.open && pageData(S, '/').check.taken && /"page":"check"/.test(pageView(S, '/check')));
+w.call(T, 'diagOpen', [cls.id, 'post']);
+ds = w.call(S, 'diagSubmit', ['post', allRight]);
+assert.ok(ds.results.post.score === D8.questions.length && ds.results.review.length === D8.questions.length && ds.results.review[0].right);
+w.call(S2, 'diagSubmit', ['post', half]);
+assert.ok(!JSON.stringify(w.g.loadStudent_(S).progress).includes('g8-'), 'check answers are kept outside lesson progress');
+w.advance(120000);
+let gr = w.call(T, 'diagReport', [cls.id]);
+assert.deepStrictEqual(gr.students.filter((x) => x.pre != null).map((x) => [x.name, x.pre, x.post]), [['Ava R.', 8, 8], ['Sam K.', 0, 16]]);
+assert.ok(gr.counts.pre === 2 && gr.counts.post === 2 && gr.standards.every((x) => x.text && x.lessons.length), JSON.stringify(gr.counts));
+const q1 = gr.questions[0];
+assert.ok(q1.pre_pct === 0 && q1.post_pct === 50 && q1.unsure_pre === 1 && q1.wrong_post.count === 1, JSON.stringify(q1));
+assert.ok(gr.untaught.some((x) => x.strand === 'CAS') && !gr.untaught.some((x) => x.code === '6-8.CT.d.5'));
+assert.throws(() => w.call(S, 'diagReport', [cls.id]), /Only the teacher/);
+gr = w.call(T, 'diagClear', [cls.id, S2, 'post']);
+assert.strictEqual(gr.students.find((x) => x.name === 'Ava R.').post, null);
+assert.ok(/"page":"growth"/.test(pageView(T, `/teacher/classes/${cls.id}/growth`)));
+assert.strictEqual(w.call(T, 'diagOpen', [cls.id, '']).open, '');
+assert.strictEqual(w.call(S7, 'diagGet').questions, null);                                               // another class is not open
+
 // student view: the teacher uses the site as a student in one class; nothing reaches real students or the gradebook
 assert.throws(() => w.call(S, 'studentView', [cls.id]), /Only the teacher/);
 w.call(T, 'studentView', [c7.id]);

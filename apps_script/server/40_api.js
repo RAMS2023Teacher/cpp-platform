@@ -103,6 +103,11 @@ var RUN_ = {
   teamAdmin: function (a) { return teamAdmin(a[0], a[1], a[2]); },
   arenaBoard: function (a) { return arenaBoard(a[0], a[1]); },
   arenaBracket: function (a) { return arenaBracket(a[0], a[1], a[2], a[3]); },
+  diagGet: function () { return diagGet(); },
+  diagSubmit: function (a) { return diagSubmit(a[0], a[1]); },
+  diagOpen: function (a) { return diagOpen(a[0], a[1]); },
+  diagClear: function (a) { return diagClear(a[0], a[1], a[2]); },
+  diagReport: function (a) { return diagReport(a[0]); },
   studentView: function (a) { return studentView(a[0]); },
   studentViewExit: function (a) { return studentViewExit(a[0]); },
   helpList: function (a) { return helpList(a[0]); },
@@ -114,7 +119,7 @@ var RUN_ = {
 // Teacher actions that read, change and save the settings file take turns (two tabs, like the class display and the
 // class page, could otherwise save over each other). Slow ones (Google Classroom, giving everyone play time) don't.
 var RUN_LOCKED_ = { createClass: 1, setClassGrade: 1, deleteClass: 1, assignLessons: 1, updateAssignment: 1, removeStudent: 1,
-                    saveFeedback: 1, giveBonus: 1, saveVideos: 1, screenSave: 1, setTabIcon: 1 };
+                    saveFeedback: 1, giveBonus: 1, saveVideos: 1, screenSave: 1, setTabIcon: 1, diagOpen: 1 };
 function runCall_(d) {
   var name = d && d.fn, fn = RUN_[name];
   if (!fn) return { status: 404, body: { ok: false, error: 'RoboCode Academy doesn\'t know "' + name + '". Reload the page; if it keeps happening, the files may be from different versions.' } };

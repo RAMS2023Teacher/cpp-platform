@@ -1,0 +1,413 @@
+# The pre-unit and post-unit check for each grade (the diagnostic for a Student Learning Goal).
+# Students take the SAME questions before the unit and after it; the site compares the two.
+# Each question names the MA DLCS standard it measures and the lessons that teach it, so the teacher's report can
+# say which standards and lessons need work. `tools/build.py` checks every code and lesson id.
+#
+#   id        never change it once students have answered (answers are saved by id); add new ids for new questions
+#   topic     a short label students see in their results ("Loops")
+#   answer    0-based index into choices
+#   why       shown to the teacher, and to a student after the post-unit check
+#
+# Keep questions readable below grade level, and make every wrong choice a mistake a real student makes.
+
+grade7:
+  title: Rookie Season check
+  questions:
+    - id: g7-parts
+      standard: 6-8.CS.a.4
+      lessons: [welcome-to-circuit-city]
+      topic: Parts of a robot
+      question: Which part of a VEX IQ robot runs the program and tells the motors what to do?
+      choices: [The battery, The Brain, The controller, The wheels]
+      answer: 1
+      why: The Brain is the computer. The battery only supplies power, and the controller only sends joystick numbers.
+    - id: g7-tradeoff
+      standard: 6-8.CS.a.5
+      lessons: [welcome-to-circuit-city, tune-your-bot]
+      topic: Choosing a design
+      question: A team picks the small, light 2WD Lite chassis for Sumo. What is the most likely trade-off?
+      choices:
+        - It turns quickly, but heavier robots can push it around
+        - It cannot turn at all
+        - It is the slowest robot in the room
+        - It uses twice as much battery
+      answer: 0
+      why: Light and small means nimble but easy to push. Every design gives something up.
+    - id: g7-sequence
+      standard: 6-8.CT.d.5
+      lessons: [brain-song]
+      topic: Order of steps
+      question: What shows on the Brain screen when this program has finished?
+      code: |
+        int main() {
+          Brain.Screen.print("A");
+          Brain.Screen.print("B");
+          Brain.Screen.print("C");
+        }
+      choices: [CBA, ABC, Only C, Only A]
+      answer: 1
+      why: Statements run one at a time, top to bottom, and print adds to the same line.
+    - id: g7-semicolon
+      standard: 6-8.CS.a.7
+      lessons: [brain-song]
+      topic: Finding errors
+      question: This program will not run. What is wrong?
+      code: |
+        int main() {
+          Brain.Screen.print("Go Bots")
+        }
+      choices:
+        - The words need to be in capital letters
+        - The line is missing a semicolon at the end
+        - main should be spelled Main
+        - Nothing is wrong
+      answer: 1
+      why: Every C++ statement ends with a semicolon.
+    - id: g7-for
+      standard: 6-8.CT.b.1
+      lessons: [brain-song, robot-drive-yourself]
+      topic: Loops
+      question: How many notes does this program play?
+      code: |
+        for (int i = 0; i < 3; i++) {
+          Brain.playNote(1, 0, 300);
+          Brain.playNote(1, 2, 300);
+        }
+      choices: ["2", "3", "5", "6"]
+      answer: 3
+      why: The loop runs 3 times and plays 2 notes each time, so 6.
+    - id: g7-forever
+      standard: 6-8.CT.d.4
+      lessons: [drivers-ed]
+      topic: Loops
+      question: Why does a driving program put its joystick code inside while (true) { ... } ?
+      choices:
+        - So the robot checks the joysticks again and again while you drive
+        - So the program runs one time and stops
+        - Because true makes the motors faster
+        - So the robot only drives forward
+      answer: 0
+      why: A forever loop keeps reading the joystick. Without it, the stick is read once.
+    - id: g7-joystick
+      standard: 6-8.CT.b.2
+      lessons: [drivers-ed]
+      topic: Joystick numbers
+      question: Controller.AxisA.position() gives a number from -100 to 100. The stick is pushed halfway down (toward you). What number is closest?
+      choices: ["100", "50", "0", "-50"]
+      answer: 3
+      why: Up is positive, down is negative, and halfway is about 50, so about -50.
+    - id: g7-variable
+      standard: 6-8.CT.d.4
+      lessons: [tune-your-bot]
+      topic: Variables
+      question: The joystick is pushed all the way up (100). What velocity does the left motor get?
+      code: |
+        int speed = 40;
+        LeftMotor.setVelocity(Controller.AxisA.position() * speed / 100, percent);
+      choices: ["100", "40", "140", "4"]
+      answer: 1
+      why: 100 * 40 / 100 = 40. The variable scales the stick so the robot is easier to control.
+    - id: g7-balance
+      standard: 6-8.CS.a.5
+      lessons: [tune-your-bot, impossible-bridge]
+      topic: Weight and balance
+      question: A robot tips over backward when it climbs a steep ramp. Which change is most likely to help?
+      choices:
+        - Move the Brain toward the front and lower
+        - Move the Brain to the back and higher
+        - Take off the front wheels
+        - Make the program longer
+      answer: 0
+      why: Weight low and toward the uphill end keeps the center of gravity inside the wheels.
+    - id: g7-fairtest
+      standard: 6-8.CT.d.6
+      lessons: [tune-your-bot, impossible-bridge]
+      topic: Testing and improving
+      question: Your bot keeps failing the bridge. You swap the wheels, move the Brain and change the code all at once, and now it works. What is the problem with that?
+      choices:
+        - Nothing, it works
+        - You do not know which change fixed it
+        - Wheels should never be changed
+        - The code is now too short
+      answer: 1
+      why: Change one thing, test, then change the next, so you know what each change did.
+    - id: g7-ifelse
+      standard: 6-8.CT.b.1
+      lessons: [claws-and-arms]
+      topic: Decisions (if / else)
+      question: You are holding no buttons. What does the arm do?
+      code: |
+        if (Controller.ButtonRUp.pressing()) {
+          ArmMotor.spin(forward);
+        } else {
+          ArmMotor.stop();
+        }
+      choices: [It goes up, It goes down, It stops, It spins forever]
+      answer: 2
+      why: The condition is false, so the else part runs and the arm stops.
+    - id: g7-actuator
+      standard: 6-8.CS.a.4
+      lessons: [claws-and-arms]
+      topic: Parts of a robot
+      question: Which of these is an output of the robot (something it moves or changes), not an input?
+      choices: [A joystick, A controller button, A claw motor, A bumper switch]
+      answer: 2
+      why: Motors act on the world. Joysticks, buttons and switches send information in.
+    - id: g7-torque
+      standard: 6-8.CS.a.5
+      lessons: [sumo-showdown]
+      topic: Pushing power
+      question: For Sumo, which robot usually pushes hardest?
+      choices:
+        - A light, fast robot with smooth wheels
+        - A low, heavy robot with grippy wheels
+        - A tall robot with the Brain on top
+        - Any robot at full speed
+      answer: 1
+      why: Pushing needs grip and weight held low. Speed does not help if the wheels slip.
+    - id: g7-trace-drive
+      standard: 6-8.CT.d.5
+      lessons: [robot-drive-yourself, maze-runner]
+      topic: Order of steps
+      question: The robot starts facing north. Which way is it facing when this program ends?
+      code: |
+        Drivetrain.driveFor(forward, 12, inches);
+        Drivetrain.turnFor(right, 90, degrees);
+        Drivetrain.driveFor(forward, 12, inches);
+        Drivetrain.turnFor(right, 90, degrees);
+      choices: [North, East, South, West]
+      answer: 2
+      why: Two right turns of 90 degrees make 180, so it faces south. Driving does not change which way it faces.
+    - id: g7-debug-maze
+      standard: 6-8.CT.d.6
+      lessons: [maze-runner]
+      topic: Testing and improving
+      question: In the maze, your robot's first move stops 3 inches short of the corner, so every move after it is off. What should you do first?
+      choices:
+        - Rewrite the whole program
+        - Change the last move in the program
+        - Fix the first move's distance, then run it again
+        - Make the robot drive faster
+      answer: 2
+      why: Fix the first thing that goes wrong, one number at a time, and test again.
+    - id: g7-plan
+      standard: 6-8.CT.b.3
+      lessons: [maze-runner, castle-crasher]
+      topic: Planning
+      question: What is the best way to start writing a program for a maze with five turns?
+      choices:
+        - Type code until it works
+        - Break the path into small moves and list them in order
+        - Copy another team's program
+        - Write one long drive and hope
+      answer: 1
+      why: Breaking a big problem into small steps is decomposition.
+
+grade8:
+  title: Pro Season check
+  questions:
+    - id: g8-gear
+      standard: 6-8.CS.a.5
+      lessons: [motors-and-gears]
+      topic: Gears
+      question: A small gear on the motor drives a big gear on the wheel. Compared with the motor, the wheel turns...
+      choices:
+        - Faster, with less pushing force
+        - Slower, with more pushing force
+        - At the same speed and force
+        - Backward and faster
+      answer: 1
+      why: Small driving big gears down. You trade speed for torque.
+    - id: g8-drivetrain
+      standard: 6-8.CS.a.5
+      lessons: [pick-your-chassis, battle-bot-design]
+      topic: Choosing a design
+      question: Why might a team choose the 4WD chassis for a pushing match, even though it turns more slowly?
+      choices:
+        - Four driven wheels give more grip and pushing power
+        - It is the lightest chassis
+        - It needs no program
+        - It has the tallest Brain mount
+      answer: 0
+      why: More driven wheels on the floor means more traction, at the cost of turning.
+    - id: g8-sensor-actuator
+      standard: 6-8.CS.a.4
+      lessons: [feel-the-wall, see-it-coming, follow-the-line]
+      topic: Sensors and motors
+      question: Which list has only sensors (parts that send information to the Brain)?
+      choices:
+        - Bumper Switch, Distance Sensor, Color Sensor
+        - Smart Motor, Touch LED, Bumper Switch
+        - Claw motor, arm motor, wheels
+        - Battery, Brain, controller cable
+      answer: 0
+      why: Sensors are inputs. Motors and the Touch LED's light are outputs.
+    - id: g8-port
+      standard: 6-8.CS.a.7
+      lessons: [pick-your-chassis, hello-brain]
+      topic: Finding errors
+      question: Your program downloads, but the left wheel never turns while the right one does. What should you check first?
+      choices:
+        - Whether the left motor's Smart Port matches the port in the Devices window
+        - Whether the program has enough lines
+        - Whether the Brain screen is clean
+        - Whether the robot is facing north
+      answer: 0
+      why: A motor on the wrong port, or a loose cable, is the most common cause. Check connections before code.
+    - id: g8-sequence
+      standard: 6-8.CT.d.5
+      lessons: [hello-brain, drive-by-code]
+      topic: Tracing code
+      question: The robot starts facing north. Which way is it facing when this program ends?
+      code: |
+        Drivetrain.turnFor(right, 90, degrees);
+        Drivetrain.driveFor(forward, 10, inches);
+        Drivetrain.turnFor(left, 90, degrees);
+        Drivetrain.turnFor(left, 90, degrees);
+      choices: [North, East, South, West]
+      answer: 3
+      why: Right 90 faces east, then two lefts go back to north and on to west.
+    - id: g8-joystick
+      standard: 6-8.CT.d.4
+      lessons: [take-the-wheel]
+      topic: Loops
+      question: A driver program reads the joystick but has no while (true) loop around it. What happens?
+      choices:
+        - The joystick is read once, so the robot does not respond while you drive
+        - The robot drives twice as fast
+        - The program will not download
+        - Nothing changes
+      answer: 0
+      why: Without a loop the stick is read one time at the start.
+    - id: g8-ifelse
+      standard: 6-8.CT.b.1
+      lessons: [battle-bot-design, feel-the-wall]
+      topic: Decisions (if / else)
+      question: The bumper is NOT pressed. What does the robot do?
+      code: |
+        if (Bumper.pressing()) {
+          Drivetrain.stop();
+          TouchLED.setColor(red);
+        } else {
+          Drivetrain.drive(forward);
+        }
+      choices: [Stops and shows red, Drives forward, Stops with no light, Turns right]
+      answer: 1
+      why: The condition is false, so only the else part runs.
+    - id: g8-for
+      standard: 6-8.CT.d.5
+      lessons: [drive-by-code]
+      topic: Tracing code
+      question: How far does the robot drive in total?
+      code: |
+        for (int i = 0; i < 4; i++) {
+          Drivetrain.driveFor(forward, 6, inches);
+          Drivetrain.turnFor(right, 90, degrees);
+        }
+      choices: [6 inches, 10 inches, 24 inches, 90 inches]
+      answer: 2
+      why: The loop runs 4 times, 6 inches each time, so 24 inches (a square).
+    - id: g8-while-sensor
+      standard: 6-8.CT.b.1
+      lessons: [see-it-coming]
+      topic: Loops with a sensor
+      question: When does the robot stop?
+      code: |
+        Drivetrain.drive(forward);
+        while (Distance.distance(inches) > 8) {
+          wait(20, msec);
+        }
+        Drivetrain.stop();
+      choices:
+        - After 8 seconds
+        - After driving 8 inches
+        - When something is 8 inches away or closer
+        - It never stops
+      answer: 2
+      why: The loop keeps waiting while the distance is more than 8. When it is 8 or less the loop ends and the robot stops.
+    - id: g8-threshold
+      standard: 6-8.CT.b.2
+      lessons: [follow-the-line]
+      topic: Sensor numbers
+      question: The Color Sensor reads about 5 over black tape and about 90 over the white floor. The program says "if (Color.brightness() < 40) it is on the line". The sensor reads 12. What does the program decide?
+      choices: [On the line, Off the line, The sensor is broken, It cannot tell]
+      answer: 0
+      why: 12 is less than the threshold 40, so the program treats it as the line.
+    - id: g8-boundary
+      standard: 6-8.CT.b.5
+      lessons: [follow-the-line, see-it-coming]
+      topic: Sensor numbers
+      question: A team sets the line threshold to 95 when the white floor reads about 90. What goes wrong?
+      choices:
+        - The robot thinks the white floor is the line too
+        - The robot can never see the line
+        - The motors run backward
+        - Nothing, any number works
+      answer: 0
+      why: 90 is below 95, so white counts as "line". A threshold has to sit between the two readings.
+    - id: g8-function-define
+      standard: 6-8.CT.a.2
+      lessons: [follow-the-line]
+      topic: Functions
+      question: Your program needs "back up 4 inches, then turn right 90" in five different places. What is the best way to write it?
+      choices:
+        - Type the two lines five times
+        - Make a function such as backUpAndTurn() and call it five times
+        - Put the lines in a comment
+        - Use five different programs
+      answer: 1
+      why: A function names a job once so it can be reused, and a fix in one place fixes all five.
+    - id: g8-function-read
+      standard: 6-8.CT.d.2
+      lessons: [follow-the-line, autonomy-challenge]
+      topic: Functions
+      question: Why is main() below easier to read than one long list of motor commands?
+      code: |
+        int main() {
+          followLineToEnd();
+          stopBeforeWall();
+          parkInZone();
+        }
+      choices:
+        - The function names say what each part does and hide the details
+        - Functions make the robot drive faster
+        - It uses less battery
+        - It is not easier to read
+      answer: 0
+      why: Functions hide detail, so the main program reads like a plan.
+    - id: g8-compare
+      standard: 6-8.CT.d.1
+      lessons: [feel-the-wall, see-it-coming, autonomy-challenge]
+      topic: Comparing plans
+      question: Plan A drives exact measured distances. Plan B drives until a sensor finds the wall. The robot is set down 3 inches off its start mark. Which plan is more likely to still work, and why?
+      choices:
+        - Plan A, because numbers are always exact
+        - Plan B, because the sensor reacts to where the wall really is
+        - Both fail the same way
+        - Neither can work
+      answer: 1
+      why: Measured moves carry the starting error along. A sensor checks the real world each run.
+    - id: g8-debug
+      standard: 6-8.CT.d.6
+      lessons: [drive-by-code, autonomy-challenge]
+      topic: Testing and improving
+      question: Your Collection Run works for the first two parts, then the robot misses the block. What is the best next step?
+      choices:
+        - Start the whole program over
+        - Test just the part that fails and change one thing at a time
+        - Raise every speed to 100
+        - Swap robots with another team
+      answer: 1
+      why: Find the first part that fails, change one thing, and test again.
+    - id: g8-decompose
+      standard: 6-8.CT.b.3
+      lessons: [autonomy-challenge]
+      topic: Planning
+      question: The Collection Run has the robot leave the start box, follow a line, stop before a wall, collect a block and park. How should a team begin?
+      choices:
+        - Write the whole program in one go and test at the end
+        - Split it into those parts, and build and test one part at a time
+        - Only write the parking part
+        - Wait and see what other teams do
+      answer: 1
+      why: Decomposition. Each part can be built, tested and scored on its own.

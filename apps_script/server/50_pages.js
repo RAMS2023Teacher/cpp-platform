@@ -39,6 +39,7 @@ function studentPage_(me, path) {
   var grade = gradeOf_(rec, cfg);
   if (path === '/lessons') return { name: 'catalog', title: 'Lessons', data: merge_(base, catalogData_(rec, grade)) };
   if (path === '/map') return { name: 'map', title: 'Skill tree', data: merge_(base, { map: mapData_(rec, assignedIds_(rec, cfg), grade) }) };
+  if (path === '/check') return { name: 'check', title: 'Unit check', data: merge_(base, { check: diagGet() }) };
   if (path === '/arena') return { name: 'arena', title: 'Circuit City Arena', data: merge_(base, { arena: arenaPage_(rec, cfg) }) };
   if (path === '/me') return { name: 'profile', title: 'My robot', data: merge_(base, profileData_(rec)) };
   if (path === '/arcade') return { name: 'arcade', title: 'Robot Rush', data: merge_(base, arcadeData_(rec, cfg, false)) };
@@ -62,6 +63,7 @@ function teacherPage_(path) {
     return { name: 'screen', title: 'Class display', bodyClass: 'screen-page', mainClass: 'screen-main',
              data: merge_(base, { cls: { id: m[1], name: cfg.classes[m[1]].name }, units: screenUnits_() }) };
   }
+  if ((m = /^\/teacher\/classes\/(\w+)\/growth$/.exec(path))) return { name: 'growth', title: 'Pre and post check', data: merge_(base, { report: diagReport(m[1]) }) };
   if ((m = /^\/teacher\/classes\/(\w+)\/arena$/.exec(path))) {
     if (!cfg.classes[m[1]]) throw new Error('No such class.');
     return { name: 'board', title: 'Circuit City Leaderboard', bodyClass: 'screen-page board-page', mainClass: 'screen-main', data: merge_(base, { board: arenaBoard_(cfg, m[1], '') }) };
@@ -126,7 +128,9 @@ function dashboardData_(rec, cfg) {
     });
   var done = cards.filter(function (c) { return !c.soon && c.pct === 100; }).length;
   var myCid = classes[classes.length - 1], myTeam = myCid ? teamOfStudent_(cfg, myCid, rec.email) : null;
-  return { team: myTeam ? teamArt_({ name: myTeam.name, mascot: myTeam.mascot, shape: myTeam.shape, color: myTeam.color, motto: myTeam.motto || '' }) : null, rows: rows, next_up: nextUp_(rec, rows, cards, byId), badges: badgeList_(rec), done: done, grade_name: DATA.grades[String(grade)],
+  var myClass = myCid ? cfg.classes[myCid] : null, myDiag = ((rec.diag || {})[String(grade)]) || {}, dOpen = (myClass && myClass.diag_open) || '';
+  var check = !diagOf_(grade) ? null : { open: dOpen && !myDiag[dOpen] ? dOpen : '', open_name: DIAG_WHICH_[dOpen] || '', taken: !!(myDiag.pre || myDiag.post) };
+  return { check: check, team: myTeam ? teamArt_({ name: myTeam.name, mascot: myTeam.mascot, shape: myTeam.shape, color: myTeam.color, motto: myTeam.motto || '' }) : null, rows: rows, next_up: nextUp_(rec, rows, cards, byId), badges: badgeList_(rec), done: done, grade_name: DATA.grades[String(grade)],
            total: cards.length, classes: classes.map(function (c) { return cfg.classes[c].name; }) };
 }
 

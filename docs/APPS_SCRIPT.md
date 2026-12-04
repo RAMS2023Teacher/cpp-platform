@@ -25,6 +25,12 @@ work stays in the teacher's Google Drive. **To install or update it, follow
 * **Arena leaderboard (projector):** on a class page, **🏟️ Arena leaderboard** shows today's challenge and how it
   is scored, 1st to 5th place with team logos, The Pack, and a single-elimination bracket for up to 8 teams. Seed
   the bracket from the scores or by random draw, then click the winner of each match.
+* **Pre and post unit check (SLG diagnostic):** on a class page, **📈 Pre / post check**. Open the pre-unit check
+  before the first lesson and the post-unit check after the last; students get a banner on their home page and one
+  try at each (the same questions, with "I don't know yet" as a choice). The page then shows growth per student,
+  the share who met a goal you set, results by standard and by question, what to reteach, and which standards the
+  course does not cover. The questions are in `course/diagnostic.yaml`; a printable copy with the answer key is
+  [DIAGNOSTIC.md](DIAGNOSTIC.md).
 * **Teams:** on their Arena page students start a team (name, mascot, logo shape and color, motto) or join one.
   On the class page you set the team size (default 3), lock teams, move students, rename or delete a team.
 * **Circuit City Arena:** on the class page, pick a challenge, type each team's points and save (a student with

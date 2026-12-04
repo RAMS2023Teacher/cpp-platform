@@ -190,3 +190,30 @@ body.screen-page.board-page { background-color: #0b0a3a; background-image: radia
 .bd-slot span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.05; }
 .bd-slot .crest { width: 22px; height: 22px; }
 @media print { .preview-bar { display: none !important; } }
+
+/* ---------------------------------------------------------------- pre-unit and post-unit check */
+.check-banner { margin-bottom: 16px; }
+.check-link { margin: 0 0 12px; font-weight: 700; }
+.check-q { padding: 16px 18px; margin: 14px 0; }
+.check-q.needs { outline: 3px solid var(--brand); }
+.check-num { margin: 0 0 4px; font-size: .85rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.check-q h3 { margin: 0 0 10px; text-transform: none; font-family: var(--body); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; }
+.check-code { background: #16181d; color: #e8ecf3; padding: 10px 14px; border-radius: 6px; font: 600 .95rem/1.5 var(--mono); overflow-x: auto; margin: 0 0 10px; white-space: pre; }
+.check-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.check-choice { text-align: left; padding: 10px 14px; font: 600 1rem/1.3 var(--body); background: #fff; border: 2px solid var(--outline); border-radius: 6px; cursor: pointer; }
+.check-choice:hover { background: var(--panel-2); }
+.check-choice.on { background: var(--gold); box-shadow: 3px 3px 0 var(--outline); }
+.check-choice.unsure { border-style: dashed; color: var(--ink-2); grid-column: 1 / -1; }
+.check-nav { margin: 18px 0 40px; }
+.check-results { padding: 18px; }
+.check-topics, .growth-table { border-collapse: collapse; width: 100%; }
+.check-topics th, .check-topics td, .growth-table th, .growth-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.check-review { border-left: 6px solid var(--line); padding: 4px 12px; margin: 10px 0; }
+.check-review.right { border-left-color: #1a9b53; } .check-review.wrong { border-left-color: var(--brand); }
+.growth-open, .growth-slg { padding: 18px; }
+.growth-slg input { width: 4.5em; padding: 2px 6px; }
+.gb { display: grid; gap: 3px; width: 140px; }
+.gb i { display: block; height: 8px; border-radius: 2px; min-width: 2px; }
+.gb-pre { background: #aab1bd; } .gb-post { background: var(--brand); }
+.bad-tag { background: var(--brand-soft); color: var(--brand-edge); font-weight: 800; }
+.warn-tag { background: #fff1b8; color: #6b5200; font-weight: 800; }
