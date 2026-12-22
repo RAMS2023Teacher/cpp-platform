@@ -652,5 +652,7 @@ standards:
     how: The line follower uses a while loop, an if / else, comparison expressions, a threshold variable and functions.
   - code: 6-8.CT.c.5
     how: Students collect brightness readings on the real field, compute a threshold, and time three turn sizes to pick the best.
+  - code: 6-8.CT.d.1
+    how: Students time three versions of the line follower (3, 5 and 10 degree turns) on the same track, pick the best one and explain why.
   - code: 6-8.CT.b.5
     how: Students test thresholds at the edges (3 and 95) and explain why the middle value is the safe boundary.
